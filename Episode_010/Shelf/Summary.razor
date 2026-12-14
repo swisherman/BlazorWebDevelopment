@@ -1,0 +1,12 @@
+@page "/summary"
+@inject ShelfService Library
+
+<PageTitle>Reading summary</PageTitle>
+<h1>Reading summary</h1>
+<p>Finished @Library.FinishedCount of @Library.Books.Count</p>
+
+<a href="/">Back to shelf</a>
+
+@code {
+    protected override Task OnInitializedAsync() => Library.ReloadAsync();
+}
