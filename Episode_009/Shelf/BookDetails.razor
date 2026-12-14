@@ -1,0 +1,33 @@
+@page "/books/{Id:int}"
+@inject ShelfService Library
+
+<PageTitle>@(book?.Title ?? "Book not found")</PageTitle>
+@if (book is Book current)
+{
+    <h1>@current.Title</h1>
+    <p>@current.Author · ID @current.Id</p>
+    <p>Status: @(Library.IsRead(current.Id) ? "Read" : "Unread")</p>
+}
+else
+{
+    <h1>Book not found</h1>
+    <p>Book @Id is unavailable on this shelf.</p>
+}
+
+<p><a href="/">Back to shelf</a></p>
+<nav aria-label="Other books">
+    @foreach (var item in Library.Books.Where(b => b.Id != Id))
+    {
+        <p><a href="@($"/books/{item.Id}")">@item.Title (ID @item.Id)</a></p>
+    }
+</nav>
+
+@code {
+    [Parameter] public int Id { get; set; }
+    private Book? book;
+
+    protected override void OnParametersSet()
+    {
+        book = Library.Find(Id);
+    }
+}
