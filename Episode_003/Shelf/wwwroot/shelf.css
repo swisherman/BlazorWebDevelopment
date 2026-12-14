@@ -1,0 +1,4 @@
+body{max-width:46rem;margin:4rem auto;padding:1rem;background:#101725;color:white;font:1.2rem system-ui}
+article,form{padding:1rem 2rem;background:#202d42;margin:1rem 0;border-radius:1rem}
+button,input{font:inherit;padding:.45rem;margin:.4rem;border-radius:.5rem}
+button{background:#68dfc3;cursor:pointer}label{display:block}.validation-errors{color:#ffbdae}

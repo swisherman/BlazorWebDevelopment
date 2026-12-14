@@ -1,0 +1,15 @@
+@page "/"
+<PageTitle>Reading shelf</PageTitle>
+<h1>Reading shelf</h1>
+@foreach (var book in books)
+{
+    <BookCard @key="book.Id" Item="book" />
+}
+@code {
+    private readonly List<Book> books =
+    [
+        new(1, "The Hobbit", "J. R. R. Tolkien"),
+        new(2, "Kindred", "Octavia Butler"),
+        new(3, "Dune", "Frank Herbert")
+    ];
+}

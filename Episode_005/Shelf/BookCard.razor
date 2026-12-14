@@ -1,0 +1,14 @@
+<article>
+    <h2>@Item.Title</h2>
+    <p>@Item.Author</p>
+    <button @onclick="() => Changed.InvokeAsync(Item.Id)">
+        @(IsRead ? "Mark unread" : "Mark read")
+    </button>
+</article>
+
+@code {
+    [Parameter] public bool IsRead { get; set; }
+    [Parameter] public EventCallback<int> Changed { get; set; }
+    [Parameter, EditorRequired]
+    public Book Item { get; set; } = default!;
+}

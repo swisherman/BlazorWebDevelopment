@@ -1,0 +1,27 @@
+@page "/"
+@rendermode InteractiveServer
+<PageTitle>Reading shelf</PageTitle>
+<h1>Reading shelf</h1>
+<label>Find a title
+    <input @bind="query" @bind:event="oninput" />
+</label>
+<button @onclick="Clear">Clear</button>
+<p role="status">@Matches.Count() matches</p>
+@foreach (var book in Matches)
+{
+    <BookCard @key="book.Id" Item="book" />
+}
+@code {
+    private readonly List<Book> books =
+    [
+        new(1, "The Hobbit", "J. R. R. Tolkien"),
+        new(2, "Kindred", "Octavia Butler"),
+        new(3, "Dune", "Frank Herbert")
+    ];
+    private string query = "";
+    private IEnumerable<Book> Matches =>
+        books.Where(b => b.Title.Contains(
+            query.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private void Clear() => query = "";
+}

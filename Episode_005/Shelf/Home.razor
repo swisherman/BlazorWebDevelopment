@@ -1,0 +1,54 @@
+@page "/"
+@rendermode InteractiveServer
+<PageTitle>Reading shelf</PageTitle>
+<h1>Reading shelf</h1>
+<EditForm Model="draft" OnValidSubmit="AddBook" FormName="add">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <label>Title <InputText @bind-Value="draft.Title" /></label>
+    <label>Author <InputText @bind-Value="draft.Author" /></label>
+    <button type="submit">Add book</button>
+</EditForm>
+<label>Find a title
+    <input @bind="query" @bind:event="oninput" />
+</label>
+<button @onclick="Clear">Clear</button>
+<p role="status">@Matches.Count() matches</p>
+<p>Finished @finished.Count of @books.Count</p>
+@foreach (var book in Matches)
+{
+    <BookCard @key="book.Id" Item="book"
+        IsRead="finished.Contains(book.Id)"
+        Changed="Toggle" />
+}
+@code {
+    private readonly List<Book> books =
+    [
+        new(1, "The Hobbit", "J. R. R. Tolkien"),
+        new(2, "Kindred", "Octavia Butler"),
+        new(3, "Dune", "Frank Herbert")
+    ];
+    private string query = "";
+    private IEnumerable<Book> Matches =>
+        books.Where(b => b.Title.Contains(
+            query.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private void Clear() => query = "";
+    private BookDraft draft = new();
+    private int nextId = 4;
+
+    private void AddBook()
+    {
+        books.Add(new Book(nextId++, draft.Title.Trim(),
+            draft.Author.Trim()));
+        draft = new();
+        Clear();
+    }
+    private readonly HashSet<int> finished = new();
+
+    private void Toggle(int id)
+    {
+        if (!finished.Add(id))
+            finished.Remove(id);
+    }
+}
