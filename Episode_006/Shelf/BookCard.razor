@@ -1,0 +1,20 @@
+<article>
+    <h2>@Item.Title</h2>
+    <p>@Item.Author</p>
+    <button @onclick="() => Changed.InvokeAsync(Item.Id)">
+        @(IsRead ? "Mark unread" : "Mark read")
+    </button>
+    <button type="button" disabled="@Editing"
+            @onclick="() => EditRequested.InvokeAsync(Item.Id)">
+        Edit
+    </button>
+</article>
+
+@code {
+    [Parameter] public bool Editing { get; set; }
+    [Parameter] public EventCallback<int> EditRequested { get; set; }
+    [Parameter] public bool IsRead { get; set; }
+    [Parameter] public EventCallback<int> Changed { get; set; }
+    [Parameter, EditorRequired]
+    public Book Item { get; set; } = default!;
+}
