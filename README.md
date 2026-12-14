@@ -23,3 +23,4 @@ Open [the reading shelf](http://127.0.0.1:5198/). Press Ctrl+C to stop the serve
 5. [Child-to-parent events](Episode_005/)
 6. [Editing Existing Books](Episode_006/)
 7. [Deleting Books with Confirmation](Episode_007/)
+8. [Dependency Injection and Shared State](Episode_008/)
