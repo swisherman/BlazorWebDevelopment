@@ -1,0 +1,132 @@
+@page "/"
+@rendermode InteractiveServer
+<PageTitle>Reading shelf</PageTitle>
+<h1>Reading shelf</h1>
+<EditForm Model="draft" OnValidSubmit="SaveBook" FormName="book">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <label>Title <InputText @bind-Value="draft.Title" /></label>
+    <label>Author <InputText @bind-Value="draft.Author" /></label>
+    <button type="submit">
+        @(editingId.HasValue ? "Save changes" : "Add book")
+    </button>
+    @if (editingId.HasValue)
+    {
+        <button type="button" @onclick="ResetForm">Cancel</button>
+    }
+</EditForm>
+<label>Find a title
+    <input @bind="query" @bind:event="oninput" />
+</label>
+<button @onclick="Clear">Clear</button>
+<p role="status">@Matches.Count() matches</p>
+<p>Finished @finished.Count of @books.Count</p>
+@if (PendingBook is Book selected)
+{
+    <section aria-label="Confirm deletion">
+        <p role="alert">Delete @selected.Title (ID @selected.Id)?</p>
+        <button type="button" @onclick="CancelDelete">Cancel</button>
+        <button type="button" @onclick="ConfirmDelete">Confirm delete</button>
+    </section>
+}
+@if (books.Count == 0)
+{
+    <p>Your shelf is empty. Add a book above.</p>
+}
+else if (!Matches.Any())
+{
+    <p>No titles match. Clear the search to see all books.</p>
+}
+@foreach (var book in Matches)
+{
+    <BookCard @key="book.Id" Item="book"
+        IsRead="finished.Contains(book.Id)"
+        Changed="Toggle" Editing="editingId.HasValue"
+        EditRequested="BeginEdit"
+        DeletePending="pendingDeleteId.HasValue"
+        DeleteRequested="RequestDelete" />
+}
+@code {
+    private int? pendingDeleteId;
+    private Book? PendingBook =>
+        books.FirstOrDefault(b => b.Id == pendingDeleteId);
+
+    private void RequestDelete(int id) => pendingDeleteId = id;
+
+    private void CancelDelete() => pendingDeleteId = null;
+
+    private void ConfirmDelete()
+    {
+        if (pendingDeleteId is not int id)
+            return;
+
+        books.RemoveAll(b => b.Id == id);
+        finished.Remove(id);
+        if (editingId == id)
+            ResetForm();
+
+        CancelDelete();
+    }
+
+    private readonly List<Book> books =
+    [
+        new(1, "The Hobbit", "J. R. R. Tolkien"),
+        new(2, "Kindred", "Octavia Butler"),
+        new(3, "Dune", "Frank Herbert")
+    ];
+    private string query = "";
+    private IEnumerable<Book> Matches =>
+        books.Where(b => b.Title.Contains(
+            query.Trim(), StringComparison.OrdinalIgnoreCase));
+
+    private void Clear() => query = "";
+    private BookDraft draft = new();
+    private int nextId = 4;
+
+    private int? editingId;
+
+    private void BeginEdit(int id)
+    {
+        var book = books.Single(b => b.Id == id);
+        editingId = id;
+        draft = new BookDraft
+        {
+            Title = book.Title,
+            Author = book.Author
+        };
+    }
+
+    private void SaveBook()
+    {
+        CancelDelete();
+        var title = draft.Title.Trim();
+        var author = draft.Author.Trim();
+
+        if (editingId is int id)
+        {
+            var index = books.FindIndex(b => b.Id == id);
+            books[index] = new Book(id, title, author);
+        }
+        else
+        {
+            books.Add(new Book(nextId++, title, author));
+        }
+
+        ResetForm();
+        Clear();
+    }
+
+    private void ResetForm()
+    {
+        editingId = null;
+        draft = new();
+    }
+
+    private readonly HashSet<int> finished = new();
+
+    private void Toggle(int id)
+    {
+        if (!finished.Add(id))
+            finished.Remove(id);
+    }
+}
