@@ -1,0 +1,53 @@
+@page "/books/{Id:int}"
+@inject ShelfService Library
+
+<PageTitle>@(book?.Title ?? (loaded ? "Book not found" : "Loading book"))</PageTitle>
+@if (!loaded)
+{
+    <p>Loading book…</p>
+}
+else if (book is Book current)
+{
+    <h1>@current.Title</h1>
+    <p>@current.Author · ID @current.Id</p>
+    <p>Status: @(current.IsRead ? "Read" : "Unread")</p>
+}
+else
+{
+    <h1>Book not found</h1>
+    <p>Book @Id is unavailable on this shelf.</p>
+}
+
+<p><a href="@ReturnView.HomeUrl">Back to shelf</a></p>
+<nav aria-label="Other books">
+    @foreach (var item in others)
+    {
+        <p><a href="@ReturnView.BookUrl(item.Id)">@item.Title (ID @item.Id)</a></p>
+    }
+</nav>
+
+@code {
+    [SupplyParameterFromQuery(Name = "q")]
+    private string? TermText { get; set; }
+    [SupplyParameterFromQuery(Name = "status")]
+    private string? StatusText { get; set; }
+    [SupplyParameterFromQuery(Name = "sort")]
+    private string? SortText { get; set; }
+    [SupplyParameterFromQuery(Name = "page")]
+    private string? PageText { get; set; }
+    private ShelfLocation ReturnView =>
+        ShelfLocation.Parse(TermText, StatusText, SortText, PageText);
+    [Parameter] public int Id { get; set; }
+    private Book? book;
+
+    private List<Book> others = new();
+    private bool loaded;
+    protected override async Task OnParametersSetAsync()
+    {
+        loaded = false;
+        book = null;
+        book = await Library.FindAsync(Id);
+        others = await Library.OtherBooksAsync(Id);
+        loaded = true;
+    }
+}
