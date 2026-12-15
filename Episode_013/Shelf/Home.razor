@@ -1,0 +1,174 @@
+@page "/"
+@inject ShelfService Library
+<PageTitle>Reading shelf</PageTitle>
+<h1>Reading shelf</h1>
+<a href="/summary">Reading summary</a>
+<EditForm Model="draft" OnValidSubmit="SaveBook" FormName="book">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <label>Title <InputText @bind-Value="draft.Title" /></label>
+    <label>Author <InputText @bind-Value="draft.Author" /></label>
+    <button type="submit">
+        @(editingId.HasValue ? "Save changes" : "Add book")
+    </button>
+    @if (editingId.HasValue)
+    {
+        <button type="button" @onclick="ResetForm">Cancel</button>
+    }
+</EditForm>
+<form @onsubmit="SearchAsync" @onsubmit:preventDefault>
+    <label>Title or author
+        <input type="search" @bind="query" @bind:event="oninput" />
+    </label>
+    <label>Status
+        <select @bind="status">
+            <option value="All">All</option>
+            <option value="Read">Read</option>
+            <option value="Unread">Unread</option>
+        </select>
+    </label>
+    <label>Sort
+        <select @bind="sort">
+            <option value="Id">ID</option>
+            <option value="Title">Title</option>
+            <option value="Author">Author</option>
+            <option value="Newest">Newest ID</option>
+        </select>
+    </label>
+    <button type="submit">Apply</button>
+    <button type="button" @onclick="ClearAsync">Reset</button>
+</form>
+<p role="status">@results.Matches matches for @(applied.Term.Length == 0 ? "any title or author" : applied.Term) · @applied.Status · Sort by @applied.Sort</p>
+<p>Finished @finished of @total</p>
+@if (PendingBook is Book selected)
+{
+    <section aria-label="Confirm deletion">
+        <p role="alert">Delete @selected.Title (ID @selected.Id)?</p>
+        <button type="button" @onclick="CancelDelete">Cancel</button>
+        <button type="button" @onclick="ConfirmDelete">Confirm delete</button>
+    </section>
+}
+@if (total == 0)
+{
+    <p>Your shelf is empty. Add a book above.</p>
+}
+else if (results.Matches == 0)
+{
+    <p>No books match. Reset the filters to see all books.</p>
+}
+@foreach (var book in results.Items)
+{
+    <BookCard @key="book.Id" Item="book"
+        IsRead="book.IsRead"
+        Changed="ToggleAsync" Editing="editingId.HasValue"
+        EditRequested="BeginEdit"
+        DeletePending="@(PendingBook is not null)"
+        DeleteRequested="RequestDelete" />
+}
+<nav aria-label="Shelf pages">
+    <button disabled="@(!results.HasPrevious)"
+        @onclick="() => GoAsync(results.Number - 1)">Previous</button>
+    @if (results.Pages > 0)
+    {
+        <span>Page @results.Number of @results.Pages</span>
+    }
+    <button disabled="@(!results.HasNext)"
+        @onclick="() => GoAsync(results.Number + 1)">Next</button>
+</nav>
+@code {
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private Book? PendingBook;
+
+    private async Task RequestDelete(int id) =>
+        PendingBook = await Library.FindAsync(id);
+
+    private void CancelDelete() => PendingBook = null;
+
+    private async Task ConfirmDelete()
+    {
+        if (PendingBook is not Book selectedBook) return;
+        int id = selectedBook.Id;
+        await Library.DeleteAsync(id);
+        if (editingId == id) ResetForm();
+        CancelDelete();
+        await RefreshAsync();
+    }
+
+    private ReadingStatus status;
+    private BookSort sort;
+    private string query = "";
+    private ShelfQuery applied = new();
+    private PagedResult results = new(new List<Book>(), 0, 1, 0);
+    private int total, finished;
+
+    private Task RefreshAsync() => GoAsync(results.Number);
+
+    private async Task GoAsync(int requested)
+    {
+        CancelDelete();
+        results = await Library.PageAsync(applied, requested);
+        (total, finished) = await Library.CountsAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        applied = new ShelfQuery(query.Trim(), status, sort);
+        await GoAsync(1);
+    }
+
+    private async Task ClearAsync()
+    {
+        query = "";
+        status = ReadingStatus.All;
+        sort = BookSort.Id;
+        await SearchAsync();
+    }
+
+    private async Task ToggleAsync(int id)
+    {
+        await Library.ToggleAsync(id);
+        await RefreshAsync();
+    }
+    private BookDraft draft = new();
+
+
+    private int? editingId;
+
+    private async Task BeginEdit(int id)
+    {
+        var book = await Library.FindAsync(id);
+        if (book is null) return;
+        editingId = id;
+        draft = new BookDraft
+        {
+            Title = book.Title,
+            Author = book.Author
+        };
+    }
+
+    private async Task SaveBook()
+    {
+        CancelDelete();
+        var title = draft.Title.Trim();
+        var author = draft.Author.Trim();
+
+        if (editingId is int id)
+        {
+            await Library.UpdateAsync(id, title, author);
+        }
+        else
+        {
+            await Library.AddAsync(title, author);
+        }
+
+        ResetForm();
+        await RefreshAsync();
+    }
+
+    private void ResetForm()
+    {
+        editingId = null;
+        draft = new();
+    }
+}

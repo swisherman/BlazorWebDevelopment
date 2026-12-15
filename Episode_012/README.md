@@ -1,6 +1,6 @@
-# Episode 012 — Filtering and sorting the reading shelf
+﻿# Episode 012 — Filtering and sorting the reading shelf
 
-Use the .NET 10 SDK and a NuGet connection. From Episode_011 in PowerShell run
+Use the .NET 10 SDK and a NuGet connection. From Episode_012 in PowerShell run
 
     dotnet run --project Checks/Checks.csproj
     dotnet run --project Shelf/Shelf.csproj --no-launch-profile -- --Demo=true --urls http://127.0.0.1:5198
