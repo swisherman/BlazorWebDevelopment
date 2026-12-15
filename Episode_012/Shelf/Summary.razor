@@ -1,0 +1,16 @@
+@page "/summary"
+@inject ShelfService Library
+
+<PageTitle>Reading summary</PageTitle>
+<h1>Reading summary</h1>
+<p>Finished @finished of @total</p>
+
+<a href="/">Back to shelf</a>
+
+@code {
+    private int total, finished;
+    protected override async Task OnInitializedAsync()
+    {
+        (total, finished) = await Library.CountsAsync();
+    }
+}

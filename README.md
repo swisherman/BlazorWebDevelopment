@@ -27,3 +27,4 @@ Open [the reading shelf](http://127.0.0.1:5198/). Press Ctrl+C to stop the serve
 9. [Page Navigation and Route Parameters](Episode_009/)
 10. [Database Persistence with EF Core and SQLite](Episode_010/)
 - [Episode 011 — Search by Title and Author with EF Core and SQLite](Episode_011/)
+- [Episode 012 — Filter and Sort Books with EF Core and SQLite](Episode_012/)
