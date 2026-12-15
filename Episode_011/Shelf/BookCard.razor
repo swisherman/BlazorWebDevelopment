@@ -1,0 +1,28 @@
+<article>
+    <h2>
+        <a href="@($"/books/{Item.Id}")">@Item.Title</a>
+    </h2>
+    <p>@Item.Author · ID @Item.Id</p>
+    <button @onclick="() => Changed.InvokeAsync(Item.Id)">
+        @(IsRead ? "Mark unread" : "Mark read")
+    </button>
+    <button type="button" disabled="@Editing"
+            @onclick="() => EditRequested.InvokeAsync(Item.Id)">
+        Edit
+    </button>
+    <button type="button" disabled="@DeletePending"
+            @onclick="() => DeleteRequested.InvokeAsync(Item.Id)">
+        Delete
+    </button>
+</article>
+
+@code {
+    [Parameter] public bool DeletePending { get; set; }
+    [Parameter] public EventCallback<int> DeleteRequested { get; set; }
+    [Parameter] public bool Editing { get; set; }
+    [Parameter] public EventCallback<int> EditRequested { get; set; }
+    [Parameter] public bool IsRead { get; set; }
+    [Parameter] public EventCallback<int> Changed { get; set; }
+    [Parameter, EditorRequired]
+    public Book Item { get; set; } = default!;
+}

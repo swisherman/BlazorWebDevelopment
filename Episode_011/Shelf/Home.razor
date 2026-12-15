@@ -1,0 +1,142 @@
+@page "/"
+@inject ShelfService Library
+<PageTitle>Reading shelf</PageTitle>
+<h1>Reading shelf</h1>
+<a href="/summary">Reading summary</a>
+<EditForm Model="draft" OnValidSubmit="SaveBook" FormName="book">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+    <label>Title <InputText @bind-Value="draft.Title" /></label>
+    <label>Author <InputText @bind-Value="draft.Author" /></label>
+    <button type="submit">
+        @(editingId.HasValue ? "Save changes" : "Add book")
+    </button>
+    @if (editingId.HasValue)
+    {
+        <button type="button" @onclick="ResetForm">Cancel</button>
+    }
+</EditForm>
+<form @onsubmit="SearchAsync" @onsubmit:preventDefault>
+    <label>Title or author
+        <input type="search" @bind="query" @bind:event="oninput" />
+    </label>
+    <button type="submit">Search</button>
+    <button type="button" @onclick="ClearAsync">Clear</button>
+</form>
+<p role="status">@matches.Count matches for @(applied.Length == 0 ? "all books" : applied)</p>
+<p>Finished @finished of @total</p>
+@if (PendingBook is Book selected)
+{
+    <section aria-label="Confirm deletion">
+        <p role="alert">Delete @selected.Title (ID @selected.Id)?</p>
+        <button type="button" @onclick="CancelDelete">Cancel</button>
+        <button type="button" @onclick="ConfirmDelete">Confirm delete</button>
+    </section>
+}
+@if (total == 0)
+{
+    <p>Your shelf is empty. Add a book above.</p>
+}
+else if (!matches.Any())
+{
+    <p>No books match. Clear the search to see all books.</p>
+}
+@foreach (var book in matches)
+{
+    <BookCard @key="book.Id" Item="book"
+        IsRead="book.IsRead"
+        Changed="ToggleAsync" Editing="editingId.HasValue"
+        EditRequested="BeginEdit"
+        DeletePending="@(PendingBook is not null)"
+        DeleteRequested="RequestDelete" />
+}
+@code {
+    protected override Task OnInitializedAsync() => RefreshAsync();
+
+    private Book? PendingBook;
+
+    private async Task RequestDelete(int id) =>
+        PendingBook = await Library.FindAsync(id);
+
+    private void CancelDelete() => PendingBook = null;
+
+    private async Task ConfirmDelete()
+    {
+        if (PendingBook is not Book selectedBook) return;
+        int id = selectedBook.Id;
+        await Library.DeleteAsync(id);
+        if (editingId == id) ResetForm();
+        CancelDelete();
+        await RefreshAsync();
+    }
+
+    private string query = "";
+    private string applied = "";
+    private List<Book> matches = new();
+    private int total, finished;
+
+    private async Task RefreshAsync()
+    {
+        matches = await Library.SearchAsync(applied);
+        (total, finished) = await Library.CountsAsync();
+    }
+
+    private async Task SearchAsync()
+    {
+        applied = query.Trim();
+        await RefreshAsync();
+    }
+
+    private async Task ClearAsync()
+    {
+        query = "";
+        await SearchAsync();
+    }
+
+    private async Task ToggleAsync(int id)
+    {
+        await Library.ToggleAsync(id);
+        await RefreshAsync();
+    }
+    private BookDraft draft = new();
+
+
+    private int? editingId;
+
+    private async Task BeginEdit(int id)
+    {
+        var book = await Library.FindAsync(id);
+        if (book is null) return;
+        editingId = id;
+        draft = new BookDraft
+        {
+            Title = book.Title,
+            Author = book.Author
+        };
+    }
+
+    private async Task SaveBook()
+    {
+        CancelDelete();
+        var title = draft.Title.Trim();
+        var author = draft.Author.Trim();
+
+        if (editingId is int id)
+        {
+            await Library.UpdateAsync(id, title, author);
+        }
+        else
+        {
+            await Library.AddAsync(title, author);
+        }
+
+        ResetForm();
+        await ClearAsync();
+    }
+
+    private void ResetForm()
+    {
+        editingId = null;
+        draft = new();
+    }
+}
